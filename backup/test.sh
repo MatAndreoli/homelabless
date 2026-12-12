@@ -10,13 +10,16 @@ SRC="$TMP/backup" STUBS="$TMP/bin" LOG="$TMP/log" OUT="$TMP/out"
 export LOG
 mkdir -p "$STUBS"
 
-for c in systemctl apt-get pacman restic sqlite3 rsync curl; do
+for c in systemctl apt-get pacman restic sqlite3 rsync curl docker; do
   cat > "$STUBS/$c" <<'EOF'
 #!/bin/sh
 name=$(basename "$0")
 echo "$name $*" >> "$LOG"
 case "$name $*" in
   "systemctl is-enabled"*) for last; do :; done; [ -f "$LOG.enabled-$last" ]; exit ;;
+  "docker exec"*"mktemp -d") echo /tmp/x ;;
+  "docker exec"*"--teleporter") echo "${TELEPORTER-pi-hole.zip}" ;;
+  "docker cp"*) for last; do :; done; echo zip > "$last" ;;
 esac
 [ -z "${FAIL_MATCH:-}" ] || case "$name $*" in *"$FAIL_MATCH"*) exit 1 ;; esac
 EOF
@@ -158,5 +161,31 @@ has "$OUT" "defina SOURCE"
 cp "$SRC/_template/backup.sh" "$TMP/zz-teste-backup.sh"
 PATH="$STUBS:$PATH" bash "$TMP/zz-teste-backup.sh" > "$OUT" 2>&1 && fail "rodou sem env"
 has "$OUT" "/etc/restic-zz-teste.env"
+
+echo "== pihole/backup.sh"
+reset; rm -rf "$TMP/stage" "$TMP/ph"; mkdir -p "$TMP/ph"; echo "SENHA=falsa" > "$TMP/ph/.env"
+P="$SRC/pihole/backup.sh"
+job "$P" PIHOLE_DIR="$TMP/ph" HC_URL=https://exemplo.invalid/ping || fail "pihole falhou"
+has "$LOG" "docker exec -w /tmp/x pihole pihole-FTL --teleporter"
+has "$LOG" "docker cp pihole:/tmp/x/pi-hole.zip $TMP/stage/teleporter.zip"
+has "$LOG" "docker exec pihole rm -rf /tmp/x"
+has "$LOG" "restic backup $TMP/stage"
+has "$LOG" "$FORGET"
+has "$LOG" "curl -fsS -m 10 https://exemplo.invalid/ping"
+cmp "$TMP/ph/.env" "$TMP/stage/pihole.env" || fail ".env não foi copiado"
+mode "$TMP/stage" 700; mode "$TMP/stage/pihole.env" 600
+hasnt "$OUT" "falsa"
+# falhas: nada é enviado e o diretório temporário do container é removido
+nada() { hasnt "$LOG" "restic"; hasnt "$LOG" "curl"; }
+limpa() { has "$LOG" "docker exec pihole rm -rf /tmp/x"; }
+for saida in "" "erro qualquer"; do
+  TELEPORTER="$saida" job "$P" PIHOLE_DIR="$TMP/ph" HC_URL=x && fail "aceitou saída '$saida'"; nada; limpa
+done
+FAIL_MATCH="--teleporter" job "$P" PIHOLE_DIR="$TMP/ph" HC_URL=x && fail "ignorou erro do Teleporter"; nada; limpa
+FAIL_MATCH="mktemp" job "$P" PIHOLE_DIR="$TMP/ph" HC_URL=x && fail "ignorou container parado"; nada
+FAIL_MATCH="docker cp" job "$P" PIHOLE_DIR="$TMP/ph" HC_URL=x && fail "ignorou erro na cópia"; nada; limpa
+rm "$TMP/ph/.env"
+job "$P" PIHOLE_DIR="$TMP/ph" HC_URL=x && fail "rodou sem .env"; nada
+job "$P" HC_URL= && fail "rodou sem PIHOLE_DIR"; has "$OUT" "defina PIHOLE_DIR"; nada
 
 echo "OK: todos os testes passaram"

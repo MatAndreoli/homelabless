@@ -43,13 +43,32 @@ O instalador não confere se o `restic init` foi feito nem se o `VW_DATA` existe
 Continuam manuais: `restic check` (seção 12), repetir o teste de restauração, restaurar de
 verdade (seção 11) e a segunda cópia fora do R2.
 
+### Pi-hole
+
+Guarda o export Teleporter e o `pihole/.env`; o compose já está neste repositório.
+O histórico de consultas não entra.
+
+1. `sudo ~/homelabless/backup/install.sh pihole`
+2. Preencha `/etc/restic-pihole.env` (`sudo nano`); `/root/.restic-pass` é o mesmo dos outros backups.
+3. Só para repositório novo: `restic init` (seção 5 da doc, com `/etc/restic-pihole.env`).
+4. Rode o instalador de novo e teste: `sudo systemctl start pihole-backup.service`.
+
+Para restaurar:
+
+1. Clone este repositório e rode `restic restore latest --target /tmp/restaura`
+   (como na seção 8 da doc, com `/etc/restic-pihole.env`).
+2. Copie `/tmp/restaura/var/backups/pihole/pihole.env` para `pihole/.env`.
+3. `cd pihole && docker compose up -d`
+4. No painel: Settings > Teleporter > Import, com o `teleporter.zip`.
+5. `docker exec pihole pihole -g` baixa as listas de novo; depois apague `/tmp/restaura`.
+
 ### Outras operações
 Para mudar o horário, edite `backup/NOME/schedule` e rode o instalador de novo (um timer
 já ligado é reiniciado). Não edite em `/etc/systemd/system`: o arquivo é gerado de novo.
 
-Backup novo (ex.: pihole): `cp -r backup/_template backup/pihole`, troque `NOME` no
+Backup novo: `cp -r backup/_template backup/NOME`, troque `NOME` no
 `env.example` e ajuste o `backup.sh`. O horário padrão é 03:00; para mudar, crie
-`backup/pihole/schedule` com o valor do `OnCalendar` (ex.: `*-*-* 03:30:00`).
+`backup/NOME/schedule` com o valor do `OnCalendar` (ex.: `*-*-* 03:30:00`).
 
 Segredos ficam só em `/etc/restic-NOME.env` e `/root/.restic-pass`, nunca no repositório.
 Referência completa (R2, restauração, manutenção): [backup/restic-backup.md](backup/restic-backup.md).
