@@ -53,14 +53,27 @@ O histórico de consultas não entra.
 3. Só para repositório novo: `restic init` (seção 5 da doc, com `/etc/restic-pihole.env`).
 4. Rode o instalador de novo e teste: `sudo systemctl start pihole-backup.service`.
 
-Para restaurar:
+Para restaurar (máquina nova):
 
-1. Clone este repositório e rode `restic restore latest --target /tmp/restaura`
-   (como na seção 8 da doc, com `/etc/restic-pihole.env`).
-2. Copie `/tmp/restaura/var/backups/pihole/pihole.env` para `pihole/.env`.
-3. `cd pihole && docker compose up -d`
-4. No painel: Settings > Teleporter > Import, com o `teleporter.zip`.
-5. `docker exec pihole pihole -g` baixa as listas de novo; depois apague `/tmp/restaura`.
+1. Clone este repositório em `~/homelabless`.
+2. Crie `/root/.restic-pass` com a **mesma** senha, rode `sudo ~/homelabless/backup/install.sh pihole`
+   **uma vez** e preencha `/etc/restic-pihole.env`. Não rode o instalador de novo ainda: isso ligaria
+   o timer, e um Pi-hole vazio viraria o backup mais recente.
+3. Baixe o backup e copie os arquivos com o seu usuário como dono:
+
+```bash
+cd ~/homelabless
+sudo bash -c 'set -a; source /etc/restic-pihole.env; set +a; restic restore latest --target /tmp/restaura'
+sudo install -m 600 -o "$USER" /tmp/restaura/var/backups/pihole/pihole.env pihole/.env
+sudo install -m 600 -o "$USER" /tmp/restaura/var/backups/pihole/teleporter.zip ~/teleporter.zip
+sudo rm -rf /tmp/restaura
+(cd pihole && docker compose up -d)
+```
+
+4. No painel: Settings > Teleporter > Import, com o `teleporter.zip` (se o navegador estiver em
+   outro computador, copie o arquivo para lá com `scp`).
+5. `docker exec pihole pihole -g` baixa as listas de novo.
+6. `rm ~/teleporter.zip` e `sudo ~/homelabless/backup/install.sh pihole` (agora liga o timer).
 
 ### Outras operações
 Para mudar o horário, edite `backup/NOME/schedule` e rode o instalador de novo (um timer
