@@ -81,8 +81,10 @@ cmp "$SRC/vw/backup.sh" "$R/usr/local/bin/vw-backup.sh" || fail "script difere"
 mode "$R/etc/restic-vw.env" 600
 mode "$R/usr/local/bin/vw-backup.sh" 700
 has "$R/etc/systemd/system/vw-backup.service" "ExecStart=/usr/local/bin/vw-backup.sh"
-has "$R/etc/systemd/system/vw-backup.timer" "OnCalendar=*-*-* 03:00:00"
+has "$R/etc/systemd/system/vw-backup.timer" "OnCalendar=*-*-* 00/3:00:00"
 has "$R/etc/systemd/system/vw-backup.timer" "Persistent=true"
+# sem NOME/schedule vale o padrão diário
+run pihole; has "$R/etc/systemd/system/pihole-backup.timer" "OnCalendar=*-*-* 03:00:00"
 
 echo "== só liga com env preenchido e senha"
 reset; fill vw; run vw
@@ -144,7 +146,8 @@ job "$SRC/vw/backup.sh" VW_DATA=/dados HC_URL=https://exemplo.invalid/ping || fa
 has "$LOG" "sqlite3 /dados/db.sqlite3 .backup '$TMP/stage/db.sqlite3'"
 has "$LOG" "rsync -a --delete --exclude db.sqlite3* --exclude icon_cache --exclude tmp /dados/ $TMP/stage/files/"
 has "$LOG" "restic backup $TMP/stage"
-has "$LOG" "$FORGET"
+# a cada 3h: sem keep-hourly só sobraria o último snapshot de cada dia
+has "$LOG" "restic forget --keep-hourly 24 --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune"
 has "$LOG" "curl -fsS -m 10 https://exemplo.invalid/ping"
 mode "$TMP/stage" 700
 job "$SRC/vw/backup.sh" VW_DATA=/dados HC_URL= || fail "vw sem HC_URL falhou"

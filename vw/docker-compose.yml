@@ -1,0 +1,14 @@
+services:
+  vaultwarden:
+    image: vaultwarden/server:1.37.5
+    container_name: vaultwarden
+    restart: unless-stopped
+    environment:
+      DOMAIN: "${DOMAIN:?defina DOMAIN no .env}"
+      SIGNUPS_ALLOWED: "false" # mude para "true" só para criar a conta
+      DISABLE_ICON_DOWNLOAD: "false"
+      ICON_CACHE_NEGTTL: "600"
+    ports:
+      - "127.0.0.1:8222:80" # só local; o acesso é pelo tailscale serve
+    volumes:
+      - ./vw-data:/data

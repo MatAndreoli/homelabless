@@ -77,7 +77,7 @@ rsync -a --delete --exclude 'db.sqlite3*' --exclude icon_cache --exclude tmp \
   "$DATA/" "$STAGE/files/"
 
 restic backup "$STAGE"
-restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune
+restic forget --keep-hourly 24 --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune
 
 # descomente depois de criar o check no healthchecks.io
 # curl -fsS -m 10 https://hc-ping.com/SEU-UUID >/dev/null
@@ -121,7 +121,7 @@ ExecStart=/usr/local/bin/vw-backup.sh
 Description=Backup diario Vaultwarden
 
 [Timer]
-OnCalendar=*-*-* 03:00:00
+OnCalendar=*-*-* 00/3:00:00
 Persistent=true
 
 [Install]
@@ -183,7 +183,7 @@ set +a
 # SQLite:    sqlite3 /caminho/db.sqlite3 ".backup '/var/backups/NOME/db.sqlite3'"
 
 restic backup "$SOURCE" --exclude-caches --exclude '*.tmp'
-restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune
+restic forget --keep-hourly 24 --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune
 # curl -fsS -m 10 https://hc-ping.com/UUID-DO-NOME >/dev/null
 ```
 

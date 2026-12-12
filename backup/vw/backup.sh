@@ -16,7 +16,7 @@ rsync -a --delete --exclude 'db.sqlite3*' --exclude icon_cache --exclude tmp \
   "$VW_DATA/" "$STAGE/files/"
 
 restic backup "$STAGE"
-restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune
+restic forget --keep-hourly 24 --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune
 
 # aviso de sucesso (opcional)
 [ -z "${HC_URL:-}" ] || curl -fsS -m 10 "$HC_URL" >/dev/null
