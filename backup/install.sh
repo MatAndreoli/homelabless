@@ -109,9 +109,9 @@ fi
 
 if [ "${SKIP_DEPS:-0}" != 1 ]; then
   if command -v apt-get >/dev/null; then
-    apt-get install -y restic sqlite3 rsync curl
+    apt-get install -y restic sqlite3 rsync curl unzip
   else
-    pacman -S --needed --noconfirm restic sqlite rsync curl
+    pacman -S --needed --noconfirm restic sqlite rsync curl unzip
   fi
 fi
 

@@ -1,0 +1,71 @@
+version: '3'
+
+# Atalhos para o que já existe em backup/. Liste com: task
+
+tasks:
+  default:
+    silent: true
+    cmds:
+      - task --list
+
+  backup:list:
+    desc: Lista os backups e o estado de cada um
+    cmds:
+      - backup/install.sh
+
+  backup:install:
+    desc: "Instala e liga o timer (task backup:install -- NOME...)"
+    preconditions: &nome
+      - sh: test -n "{{.CLI_ARGS}}"
+        msg: "informe o nome, ex.: task backup:list e depois task {{.TASK}} -- pihole"
+    cmds:
+      - sudo backup/install.sh {{.CLI_ARGS}}
+
+  backup:disable:
+    desc: "Desliga o timer (task backup:disable -- NOME...)"
+    preconditions: *nome
+    cmds:
+      - sudo backup/install.sh disable {{.CLI_ARGS}}
+
+  backup:run:
+    desc: "Roda o backup agora (task backup:run -- NOME)"
+    preconditions: *nome
+    cmds:
+      - sudo systemctl start {{.CLI_ARGS}}-backup.service
+
+  backup:logs:
+    desc: "Mostra o log (task backup:logs -- NOME)"
+    preconditions: *nome
+    cmds:
+      - sudo journalctl -u {{.CLI_ARGS}}-backup.service -n 50 --no-pager
+
+  backup:snapshots:
+    desc: "Lista os snapshots no bucket (task backup:snapshots -- [NOME...]; sem nome, todos)"
+    silent: true
+    cmds:
+      - |
+        names="{{.CLI_ARGS}}"
+        [ -n "$names" ] || names=$(for f in /etc/restic-*.env; do [ -f "$f" ] && basename "$f" .env | sed 's/^restic-//'; done)
+        [ -n "$names" ] || { echo "nenhum /etc/restic-NOME.env nesta máquina"; exit 1; }
+        status=0
+        for name in $names; do
+          echo "== $name"
+          sudo bash -c 'set -a; source "/etc/restic-$1.env" && restic snapshots' _ "$name" || status=1
+        done
+        exit $status
+
+  backup:restore:
+    desc: "Restaura e valida, sem aplicar (task backup:restore -- NOME [DESTINO] [SNAPSHOT])"
+    preconditions: *nome
+    # roda onde você está, para um DESTINO relativo funcionar
+    dir: '{{.USER_WORKING_DIR}}'
+    vars:
+      NOME: '{{index (splitList " " .CLI_ARGS) 0}}'
+      RESTO: '{{rest (splitList " " .CLI_ARGS) | join " "}}'
+    cmds:
+      - sudo bash "{{.TASKFILE_DIR}}/backup/{{.NOME}}/restore.sh" {{.RESTO}}
+
+  backup:test:
+    desc: Roda os testes dos backups (comandos simulados)
+    cmds:
+      - bash backup/test.sh

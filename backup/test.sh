@@ -10,7 +10,7 @@ SRC="$TMP/backup" STUBS="$TMP/bin" LOG="$TMP/log" OUT="$TMP/out"
 export LOG
 mkdir -p "$STUBS"
 
-for c in systemctl apt-get pacman restic sqlite3 rsync curl docker; do
+for c in systemctl apt-get pacman restic sqlite3 rsync curl docker unzip; do
   cat > "$STUBS/$c" <<'EOF'
 #!/bin/sh
 name=$(basename "$0")
@@ -20,6 +20,10 @@ case "$name $*" in
   "docker exec"*"mktemp -d") echo /tmp/x ;;
   "docker exec"*"--teleporter") echo "${TELEPORTER-pi-hole.zip}" ;;
   "docker cp"*) for last; do :; done; echo zip > "$last" ;;
+  "restic restore"*) for last; do :; done; mkdir -p "$last/var/backups/x"
+    for f in ${RESTORED-db.sqlite3 teleporter.zip pihole.env}; do echo dado > "$last/var/backups/x/$f"; done ;;
+  "sqlite3 "*integrity_check*) echo "${INTEGRITY-ok}" ;;
+  "unzip -Z1"*) printf '%s\n' ${ZIP_LIST-etc/pihole/pihole.toml etc/pihole/gravity.db} ;;
 esac
 [ -z "${FAIL_MATCH:-}" ] || case "$name $*" in *"$FAIL_MATCH"*) exit 1 ;; esac
 EOF
@@ -123,7 +127,7 @@ hasnt "$LOG" "outro-backup.timer"
 
 echo "== dependências"
 reset; SKIP_DEPS=0 run vw
-has "$LOG" "apt-get install -y restic sqlite3 rsync curl"
+has "$LOG" "apt-get install -y restic sqlite3 rsync curl unzip"
 
 # ---- scripts de backup ----
 # job <script> <linhas do env...>: roda o script com um env falso
@@ -187,5 +191,43 @@ FAIL_MATCH="docker cp" job "$P" PIHOLE_DIR="$TMP/ph" HC_URL=x && fail "ignorou e
 rm "$TMP/ph/.env"
 job "$P" PIHOLE_DIR="$TMP/ph" HC_URL=x && fail "rodou sem .env"; nada
 job "$P" HC_URL= && fail "rodou sem PIHOLE_DIR"; has "$OUT" "defina PIHOLE_DIR"; nada
+
+echo "== restore.sh"
+# rest <nome> [destino] [snapshot]
+rest() {
+  local name=$1; shift
+  : > "$LOG"; echo "RESTIC_REPOSITORY=falso" > "$TMP/env"
+  SUDO_USER= TMPDIR="$TMP" PATH="$STUBS:$PATH" ENV_FILE="$TMP/env" bash "$SRC/$name/restore.sh" "$@" > "$OUT" 2>&1
+}
+reset; second_job
+for n in vw pihole outro; do
+  rm -rf "$TMP/dest"
+  rest $n "$TMP/dest" || fail "restore $n falhou"
+  has "$LOG" "restic restore latest --target $TMP/dest"
+  has "$OUT" "OK: backup restaurado e validado em $TMP/dest"
+  mode "$TMP/dest" 700
+done
+rest vw || fail "restore sem destino falhou"
+has "$LOG" "restic restore latest --target $TMP/restore-vw."
+rm -rf "$TMP/dest"; rest vw "$TMP/dest" abc123 || fail "restore de snapshot falhou"
+has "$LOG" "restic restore abc123 --target"
+# destino com arquivos: não sobrescreve
+rest vw "$TMP/dest" && fail "aceitou destino com arquivos"
+has "$OUT" "não está vazio"; hasnt "$LOG" "restic"
+# ruim <nome> <mensagem>: restaura num destino limpo e espera falha na validação
+ruim() {
+  rm -rf "$TMP/dest"
+  rest "$1" "$TMP/dest" && fail "$1: validação deveria falhar ($2)"
+  has "$OUT" "$2"; hasnt "$OUT" "OK:"
+}
+INTEGRITY="row 1 missing" ruim vw "db.sqlite3 corrompido"
+RESTORED=outro ruim vw "db.sqlite3 não veio no backup"
+RESTORED=teleporter.zip ruim pihole "pihole.env não veio no backup"
+RESTORED=pihole.env ruim pihole "teleporter.zip não veio no backup"
+ZIP_LIST=etc/hosts ruim pihole "falta etc/pihole/pihole.toml"
+INTEGRITY=erro ruim pihole "gravity.db corrompido"
+RESTORED= ruim outro "nenhum arquivo restaurado"
+FAIL_MATCH="unzip -tq" ruim pihole "teleporter.zip corrompido"
+FAIL_MATCH="restic restore" ruim vw "restic restore falhou"
 
 echo "OK: todos os testes passaram"

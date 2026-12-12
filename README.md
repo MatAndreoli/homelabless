@@ -10,6 +10,16 @@ docker compose up -d
 
 Os arquivos `.env` e os dados (`etc-pihole/`) não vão para o git.
 
+## Comandos (Task)
+
+Instale o [Task](https://taskfile.dev) uma vez por máquina:
+
+```bash
+sh -c "$(curl -fsSL https://taskfile.dev/install.sh)" -- -b ~/.local/bin
+```
+
+Na raiz do repositório, `task` lista os comandos. Ex.: `task backup:snapshots -- pihole`.
+
 ## Backups (restic + R2)
 
 Não usa o stow: os arquivos vão para `/etc` e `/usr/local/bin` e precisam de sudo.
@@ -59,14 +69,14 @@ Para restaurar (máquina nova):
 2. Crie `/root/.restic-pass` com a **mesma** senha, rode `sudo ~/homelabless/backup/install.sh pihole`
    **uma vez** e preencha `/etc/restic-pihole.env`. Não rode o instalador de novo ainda: isso ligaria
    o timer, e um Pi-hole vazio viraria o backup mais recente.
-3. Baixe o backup e copie os arquivos com o seu usuário como dono:
+3. Baixe, valide e aplique o `.env`:
 
 ```bash
 cd ~/homelabless
-sudo bash -c 'set -a; source /etc/restic-pihole.env; set +a; restic restore latest --target /tmp/restaura'
-sudo install -m 600 -o "$USER" /tmp/restaura/var/backups/pihole/pihole.env pihole/.env
-sudo install -m 600 -o "$USER" /tmp/restaura/var/backups/pihole/teleporter.zip ~/teleporter.zip
-sudo rm -rf /tmp/restaura
+task backup:restore -- pihole /tmp/restaura
+install -m 600 /tmp/restaura/var/backups/pihole/pihole.env pihole/.env
+cp /tmp/restaura/var/backups/pihole/teleporter.zip ~/teleporter.zip
+rm -rf /tmp/restaura
 (cd pihole && docker compose up -d)
 ```
 
@@ -75,12 +85,18 @@ sudo rm -rf /tmp/restaura
 5. `docker exec pihole pihole -g` baixa as listas de novo.
 6. `rm ~/teleporter.zip` e `sudo ~/homelabless/backup/install.sh pihole` (agora liga o timer).
 
+### Restaurar e validar
+
+`task backup:restore -- NOME [DESTINO] [SNAPSHOT]` baixa o backup e roda a validação de
+`backup/NOME/restore.sh`, sem aplicar nada no serviço. Sem `DESTINO`, usa uma pasta nova em
+`/tmp`; um destino com arquivos é recusado. Apague a pasta depois: ela contém segredos.
+
 ### Outras operações
 Para mudar o horário, edite `backup/NOME/schedule` e rode o instalador de novo (um timer
 já ligado é reiniciado). Não edite em `/etc/systemd/system`: o arquivo é gerado de novo.
 
 Backup novo: `cp -r backup/_template backup/NOME`, troque `NOME` no
-`env.example` e ajuste o `backup.sh`. O horário padrão é 03:00; para mudar, crie
+`env.example` e ajuste o `backup.sh` e o `validar()` do `restore.sh`. O horário padrão é 03:00; para mudar, crie
 `backup/NOME/schedule` com o valor do `OnCalendar` (ex.: `*-*-* 03:30:00`).
 
 Segredos ficam só em `/etc/restic-NOME.env` e `/root/.restic-pass`, nunca no repositório.
