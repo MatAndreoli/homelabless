@@ -1,0 +1,9 @@
+services:
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    restart: unless-stopped
+    network_mode: host
+    env_file: .env
+    volumes:
+      - ./etc-pihole:/etc/pihole
