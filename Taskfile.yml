@@ -1,12 +1,87 @@
 version: '3'
 
-# Atalhos para o que já existe em backup/. Liste com: task
+vars:
+  # pastas com docker-compose.yml; o homepage vai por último porque usa as redes dos outros
+  SERVICOS:
+    sh: (ls */docker-compose.yml | xargs -n1 dirname | grep -vx homepage; echo homepage) | xargs
+
+# Atalhos para os serviços e para backup/. Liste com: task
 
 tasks:
   default:
     silent: true
     cmds:
       - task --list
+
+  docker:ps:
+    desc: "Mostra os containers (task docker:ps -- [NOME...]; sem nome, todos)"
+    cmds:
+      - task: compose
+        vars: {ACAO: ps, NOMES: '{{.CLI_ARGS}}'}
+
+  docker:up:
+    desc: "Sobe e aplica mudanças (task docker:up -- [NOME...]; sem nome, todos)"
+    cmds:
+      - task: compose
+        vars: {ACAO: up -d, NOMES: '{{.CLI_ARGS}}'}
+
+  docker:down:
+    desc: "Para e remove os containers (task docker:down -- NOME...)"
+    preconditions: &servico
+      - sh: test -n "{{.CLI_ARGS}}"
+        msg: "informe o nome, ex.: task {{.TASK}} -- homepage (opções: {{.SERVICOS}})"
+    cmds:
+      - task: compose
+        vars: {ACAO: down, NOMES: '{{.CLI_ARGS}}', INVERTER: "1"}
+
+  docker:restart:
+    desc: "Reinicia, sem reler o .env (task docker:restart -- NOME...)"
+    preconditions: *servico
+    cmds:
+      - task: compose
+        vars: {ACAO: restart, NOMES: '{{.CLI_ARGS}}'}
+
+  docker:logs:
+    desc: "Mostra as últimas linhas do log (task docker:logs -- NOME...)"
+    preconditions: *servico
+    cmds:
+      - task: compose
+        vars: {ACAO: logs --tail 50, NOMES: '{{.CLI_ARGS}}'}
+
+  docker:update:
+    desc: "Baixa as imagens e recria o que mudou (task docker:update -- NOME...)"
+    preconditions: *servico
+    cmds:
+      - task: compose
+        vars: {ACAO: pull, NOMES: '{{.CLI_ARGS}}'}
+      - task: compose
+        vars: {ACAO: up -d, NOMES: '{{.CLI_ARGS}}'}
+
+  compose:
+    internal: true
+    silent: true
+    cmds:
+      - |
+        for name in {{.NOMES}}; do
+          case " {{.SERVICOS}} " in
+            *" $name "*) ;;
+            *) echo "serviço desconhecido: $name (opções: {{.SERVICOS}})"; exit 1 ;;
+          esac
+        done
+        # segue a ordem de SERVICOS (ao contrário no down), não a digitada
+        selected=
+        for name in {{.SERVICOS}}; do
+          case " {{.NOMES | default .SERVICOS}} " in
+            *" $name "*)
+              if [ -n "{{.INVERTER}}" ]; then selected="$name $selected"; else selected="$selected $name"; fi ;;
+          esac
+        done
+        status=0
+        for name in $selected; do
+          echo "== $name"
+          (cd "$name" && docker compose {{.ACAO}}) || status=1
+        done
+        exit $status
 
   backup:list:
     desc: Lista os backups e o estado de cada um

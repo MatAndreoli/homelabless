@@ -25,6 +25,19 @@ sh -c "$(curl -fsSL https://taskfile.dev/install.sh)" -- -b ~/.local/bin
 
 Na raiz do repositório, `task` lista os comandos. Ex.: `task backup:snapshots -- pihole`.
 
+### Serviços
+
+```bash
+task docker:ps                    # todos
+task docker:up -- homepage        # sobe ou aplica mudanças no compose e no .env
+task docker:logs -- vw
+task docker:update -- dockhand    # baixa a imagem da versão do compose e recria
+```
+
+Há também `docker:down` e `docker:restart`. O nome é o da pasta. Só `ps` e `up` aceitam rodar sem
+nome (todos), para ninguém derrubar o Pi-hole, que é o DNS do tailnet, sem querer.
+Onde a versão é fixa no `docker-compose.yml`, atualizar exige mudar a versão antes.
+
 ## Backups (restic + R2)
 
 Não usa o stow: os arquivos vão para `/etc` e `/usr/local/bin` e precisam de sudo.
