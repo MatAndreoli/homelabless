@@ -2,3 +2,7 @@
 etc-pihole/
 vw-data/
 certs/
+dockhand/data/
+beszel/hub-data/
+beszel/agent-data/
+beszel/socket/

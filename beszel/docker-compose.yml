@@ -1,0 +1,47 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  beszel-hub:
+    image: henrygd/beszel:0.18.7
+    container_name: beszel-hub
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      APP_URL: "${APP_URL:?defina APP_URL no .env}"
+    ports:
+      - "127.0.0.1:8090:8090" # só local; o acesso é pelo tailscale serve
+    volumes:
+      - ./hub-data:/beszel_data
+      - ./socket:/beszel_socket
+    healthcheck:
+      test: ["CMD", "/beszel", "health", "--url", "http://localhost:8090/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  beszel-agent:
+    image: henrygd/beszel-agent:0.18.7
+    container_name: beszel-agent
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      HUB_URL: http://beszel-hub:8090
+      KEY: "${BESZEL_AGENT_KEY:?defina BESZEL_AGENT_KEY no .env}"
+      TOKEN: "${BESZEL_AGENT_TOKEN:?defina BESZEL_AGENT_TOKEN no .env}"
+      LISTEN: /beszel_socket/beszel.sock
+      PROC_PATH: /host/proc
+      SYS_PATH: /host/sys
+    volumes:
+      - ./agent-data:/var/lib/beszel-agent
+      - ./socket:/beszel_socket
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+    depends_on:
+      beszel-hub:
+        condition: service_healthy

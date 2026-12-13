@@ -42,7 +42,6 @@ sudo tailscale serve --https=8443 off                          # tira do ar
 ```
 
 - O HTTPS precisa estar habilitado no painel do Tailscale (DNS > HTTPS Certificates).
-- A porta é a 8443 porque a 443 da VM já está em uso pelo Traefik.
 - Desative a expiração da chave da VM (Machines > Disable key expiry), senão ela sai do tailnet.
 - Não use `tailscale funnel`: ele exporia o cofre na internet.
 

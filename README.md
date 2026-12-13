@@ -6,8 +6,10 @@ Serviços do meu homelab. Cada pasta é um projeto Docker Compose.
 |---|---|---|
 | Pi-hole | bloqueio de anúncios por DNS | [pihole/README.md](pihole/README.md) |
 | Vaultwarden | gerenciador de senhas | [vw/README.md](vw/README.md) |
+| Dockhand | interface web do Docker | [dockhand/README.md](dockhand/README.md) |
+| Beszel | monitoramento da VM e dos containers | [beszel/README.md](beszel/README.md) |
 
-Cada README explica como subir, acessar, fazer backup e restaurar o serviço.
+Cada README explica como subir e acessar o serviço e, quando há backup, como fazer e restaurar.
 Os arquivos `.env` e os dados não vão para o git.
 
 ## Comandos (Task)
