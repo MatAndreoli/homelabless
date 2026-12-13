@@ -12,6 +12,8 @@ Serviços do meu homelab. Cada pasta é um projeto Docker Compose.
 Cada README explica como subir e acessar o serviço e, quando há backup, como fazer e restaurar.
 Os arquivos `.env` e os dados não vão para o git.
 
+Para acessar os serviços por nome, sem porta, veja [tailscale-services.md](tailscale-services.md).
+
 ## Comandos (Task)
 
 Instale o [Task](https://taskfile.dev) uma vez por máquina:
