@@ -1,0 +1,20 @@
+title: Homelab
+language: pt-BR
+theme: dark
+color: slate
+headerStyle: clean
+background:
+  image: /images/blossom_valley.jpg
+  opacity: 50
+cardBlur: lg
+statusStyle: dot
+useEqualHeights: true
+disableIndexing: true
+hideVersion: true
+layout:
+  Serviços:
+    style: row
+    columns: 2
+  Backups:
+    style: row
+    columns: 2

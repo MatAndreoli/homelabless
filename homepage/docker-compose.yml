@@ -1,0 +1,67 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2.10.0
+    container_name: homepage
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: "homepage.${TAILNET:?defina TAILNET no .env}.ts.net,localhost:3000,127.0.0.1:3000"
+      HOMEPAGE_VAR_TAILNET: "${TAILNET}"
+      HOMEPAGE_VAR_PIHOLE_KEY: "${PIHOLE_KEY:-}"
+      HOMEPAGE_VAR_DOCKHAND_USER: "${DOCKHAND_USER:-}"
+      HOMEPAGE_VAR_DOCKHAND_PASSWORD: "${DOCKHAND_PASSWORD:-}"
+      HOMEPAGE_VAR_BESZEL_USER: "${BESZEL_USER:-}"
+      HOMEPAGE_VAR_BESZEL_PASSWORD: "${BESZEL_PASSWORD:-}"
+      HOMEPAGE_VAR_BESZEL_SYSTEM: "${BESZEL_SYSTEM:-}"
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+    ports:
+      - "127.0.0.1:3000:3000" # só local; o acesso é pelo tailscale serve
+    volumes:
+      - ./config:/app/config
+      - ./images:/app/public/images:ro
+    networks:
+      - default
+      - beszel
+      - dockhand
+    depends_on:
+      - dockerproxy
+
+  # Entrega ao Homepage só a leitura da lista de containers, sem expor o socket a ele.
+  dockerproxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:v0.4.2
+    container_name: homepage-dockerproxy
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      CONTAINERS: "1"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  # Serve o resultado dos backups ao Homepage (gravado por backup/_lib/status.sh).
+  backup-status:
+    image: busybox:1.37
+    container_name: homepage-backup-status
+    restart: unless-stopped
+    logging: *default-logging
+    user: "65534:65534"
+    command: ["httpd", "-f", "-p", "8080", "-h", "/www"]
+    volumes:
+      - ./status:/www/cgi-bin:ro
+      - /var/lib/backup-status:/data:ro
+
+# Redes dos outros projetos, para os widgets. Suba o beszel e o dockhand antes.
+networks:
+  beszel:
+    external: true
+    name: beszel_default
+  dockhand:
+    external: true
+    name: dockhand_default

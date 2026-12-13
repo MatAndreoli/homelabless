@@ -195,6 +195,29 @@ rm "$TMP/ph/.env"
 job "$P" PIHOLE_DIR="$TMP/ph" HC_URL=x && fail "rodou sem .env"; nada
 job "$P" HC_URL= && fail "rodou sem PIHOLE_DIR"; has "$OUT" "defina PIHOLE_DIR"; nada
 
+echo "== registro do resultado para o painel"
+reset; fill vw; password; run vw; run pihole
+has "$R/etc/systemd/system/vw-backup.service" "ExecStopPost=/usr/local/bin/backup-status.sh vw 4"
+has "$R/etc/systemd/system/pihole-backup.service" "ExecStopPost=/usr/local/bin/backup-status.sh pihole 26"
+cmp "$SRC/_lib/status.sh" "$R/usr/local/bin/backup-status.sh" || fail "status.sh difere"
+mode "$R/usr/local/bin/backup-status.sh" 700
+S="$TMP/status"; rm -rf "$S"
+registra() { STATUS_DIR="$S" SERVICE_RESULT="$1" bash "$SRC/_lib/status.sh" vw 4; }
+# cgi: resposta que o painel lê
+cgi() { STATUS_DIR="$S" QUERY_STRING="$1" sh "$ORIG/../homepage/status/backup" > "$OUT" 2>&1; }
+cgi job=vw; has "$OUT" '"estado":"Sem dados"'
+registra success; mode "$S" 755; mode "$S/vw" 644
+cgi job=vw; has "$OUT" '"estado":"✅ OK"'; has "$OUT" '"ultimo_ok":"2'
+antes=$(grep '^ok_at=' "$S/vw")
+registra exit-code
+[ "$(grep '^ok_at=' "$S/vw")" = "$antes" ] || fail "falha apagou o último sucesso"
+cgi job=vw; has "$OUT" '"estado":"❌ Falhou"'; has "$OUT" '"ultimo_ok":"2'
+printf 'result=success\nok_at=%s\nmax_hours=4\n' "$(($(date +%s) - 5 * 3600))" > "$S/vw"
+cgi job=vw; has "$OUT" '"estado":"⚠️ Atrasado"'
+cgi job=../etc/passwd; has "$OUT" "Status: 400"
+rm -rf "$S"; registra exit-code; cgi job=vw
+has "$OUT" '"estado":"❌ Falhou"'; has "$OUT" '"ultimo_ok":null'
+
 echo "== restore.sh"
 # rest <nome> [destino] [snapshot]
 rest() {

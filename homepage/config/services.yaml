@@ -1,0 +1,76 @@
+- Serviços:
+    - Vaultwarden:
+        description: Senhas
+        icon: vaultwarden
+        href: https://vault.{{HOMEPAGE_VAR_TAILNET}}.ts.net
+        server: local
+        container: vaultwarden
+
+    - Pi-hole:
+        description: Bloqueio de anúncios
+        icon: pi-hole
+        href: https://pihole.{{HOMEPAGE_VAR_TAILNET}}.ts.net/admin
+        server: local
+        container: pihole
+        widget:
+          type: pihole
+          url: https://pihole.{{HOMEPAGE_VAR_TAILNET}}.ts.net
+          version: 6
+          key: "{{HOMEPAGE_VAR_PIHOLE_KEY}}"
+
+    - Dockhand:
+        description: Docker
+        icon: mdi-docker
+        href: https://dockhand.{{HOMEPAGE_VAR_TAILNET}}.ts.net
+        server: local
+        container: dockhand
+        widget:
+          type: dockhand
+          url: http://dockhand:3000
+          username: "{{HOMEPAGE_VAR_DOCKHAND_USER}}"
+          password: "{{HOMEPAGE_VAR_DOCKHAND_PASSWORD}}"
+          fields: ["running", "stopped", "stacks", "pending_updates"]
+
+    - Beszel:
+        description: Monitoramento da VM
+        icon: beszel
+        href: https://beszel.{{HOMEPAGE_VAR_TAILNET}}.ts.net
+        server: local
+        container: beszel-hub
+        widget:
+          type: beszel
+          url: http://beszel-hub:8090
+          username: "{{HOMEPAGE_VAR_BESZEL_USER}}"
+          password: "{{HOMEPAGE_VAR_BESZEL_PASSWORD}}"
+          systemId: "{{HOMEPAGE_VAR_BESZEL_SYSTEM}}"
+          version: 2
+          fields: ["cpu", "memory", "disk", "network"]
+
+- Backups:
+    - Backup Vaultwarden:
+        icon: mdi-backup-restore
+        widget:
+          type: customapi
+          url: http://backup-status:8080/cgi-bin/backup?job=vw
+          refreshInterval: 60000
+          mappings:
+            - field: estado
+              label: Estado
+            - field: ultimo_ok
+              label: Último sucesso
+              format: relativeDate
+              locale: pt-BR
+
+    - Backup Pi-hole:
+        icon: mdi-backup-restore
+        widget:
+          type: customapi
+          url: http://backup-status:8080/cgi-bin/backup?job=pihole
+          refreshInterval: 60000
+          mappings:
+            - field: estado
+              label: Estado
+            - field: ultimo_ok
+              label: Último sucesso
+              format: relativeDate
+              locale: pt-BR

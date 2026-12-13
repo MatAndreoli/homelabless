@@ -1,0 +1,11 @@
+# sem latitude/longitude, o navegador pede a localização na primeira vez
+- openmeteo:
+    units: metric
+    cache: 5
+- datetime:
+    text_size: xl
+    locale: pt-BR
+    format:
+      dateStyle: long
+      timeStyle: short
+      hourCycle: h23

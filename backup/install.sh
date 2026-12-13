@@ -27,7 +27,7 @@ list() {
 }
 
 install_one() {
-  local name=$1 dir="$SRC/$1" key missing=() pass schedule
+  local name=$1 dir="$SRC/$1" key missing=() pass schedule max_hours
   local env="$ROOT/etc/restic-$name.env" script="$ROOT/usr/local/bin/$name-backup.sh"
 
   # Um env sem as variáveis do modelo quebraria o script novo: para antes de trocar.
@@ -47,6 +47,11 @@ install_one() {
     cp -p "$script" "$script.bak-$(date +%Y%m%d%H%M%S)"
   fi
   install -D -m 700 "$dir/backup.sh" "$script"
+  install -D -m 700 "$SRC/_lib/status.sh" "$ROOT/usr/local/bin/backup-status.sh"
+
+  # horas sem sucesso até o painel avisar "atrasado": arquivo opcional NOME/max-hours
+  max_hours=26
+  [ ! -f "$dir/max-hours" ] || max_hours=$(cat "$dir/max-hours")
 
   # horário: arquivo opcional NOME/schedule (formato OnCalendar)
   schedule='*-*-* 03:00:00'
@@ -61,6 +66,7 @@ After=network-online.target
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/$name-backup.sh
+ExecStopPost=/usr/local/bin/backup-status.sh $name $max_hours
 EOF
   cat > "$UNITS/$name-backup.timer" <<EOF
 [Unit]

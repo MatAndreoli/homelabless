@@ -1,0 +1,10 @@
+- Administração:
+    - Tailscale:
+        - icon: tailscale
+          href: https://login.tailscale.com/admin/machines
+    - Cloudflare R2:
+        - icon: cloudflare
+          href: https://dash.cloudflare.com/?to=/:account/r2
+    - Repositório:
+        - icon: github
+          href: https://github.com/MatAndreoli/homelabless

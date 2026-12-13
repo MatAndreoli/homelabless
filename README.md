@@ -8,6 +8,7 @@ Serviços do meu homelab. Cada pasta é um projeto Docker Compose.
 | Vaultwarden | gerenciador de senhas | [vw/README.md](vw/README.md) |
 | Dockhand | interface web do Docker | [dockhand/README.md](dockhand/README.md) |
 | Beszel | monitoramento da VM e dos containers | [beszel/README.md](beszel/README.md) |
+| Homepage | painel com o status e os links dos serviços | [homepage/README.md](homepage/README.md) |
 
 Cada README explica como subir e acessar o serviço e, quando há backup, como fazer e restaurar.
 Os arquivos `.env` e os dados não vão para o git.
@@ -51,6 +52,8 @@ Backup novo: `cp -r backup/_template backup/NOME`, troque `NOME` no
 `env.example` e ajuste o `backup.sh` e o `validar()` do `restore.sh`. O horário padrão é 03:00; para mudar, crie
 `backup/NOME/schedule` com o valor do `OnCalendar` (ex.: `*-*-* 03:30:00`). O `vw` roda a cada 3 horas
 e guarda também os últimos 24 snapshots por hora (`--keep-hourly 24`).
+
+Cada execução é anotada em `/var/lib/backup-status/` e aparece no [Homepage](homepage/README.md).
 
 Segredos ficam só em `/etc/restic-NOME.env` e `/root/.restic-pass`, nunca no repositório.
 Referência completa (R2, restauração, manutenção): [backup/restic-backup.md](backup/restic-backup.md).

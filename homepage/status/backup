@@ -1,0 +1,23 @@
+#!/bin/sh
+# CGI lido pelo Homepage: /cgi-bin/backup?job=NOME
+# O atraso é calculado aqui, na leitura: um backup que parou de rodar não escreve nada.
+job=${QUERY_STRING#job=}
+case $job in
+  '' | *[!a-z0-9-]*) printf 'Status: 400\r\n\r\n'; exit 0 ;;
+esac
+file=${STATUS_DIR:-/data}/$job
+
+value() { sed -n "s/^$1=//p" "$file" 2>/dev/null; }
+result=$(value result) ok_at=$(value ok_at) max_hours=$(value max_hours)
+
+last=null
+[ -z "$ok_at" ] || last="\"$(date -u -d "@$ok_at" +%Y-%m-%dT%H:%M:%SZ)\""
+
+if [ -z "$result" ]; then state='Sem dados'
+elif [ "$result" != success ]; then state='❌ Falhou'
+elif [ $(($(date +%s) - ok_at)) -gt $((max_hours * 3600)) ]; then state='⚠️ Atrasado'
+else state='✅ OK'
+fi
+
+printf 'Content-Type: application/json; charset=utf-8\r\n\r\n'
+printf '{"estado":"%s","ultimo_ok":%s}\n' "$state" "$last"
