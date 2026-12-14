@@ -27,12 +27,13 @@ validar() {
   ct="nokori-restore-$$"
   docker run -d --rm --name "$ct" -e POSTGRES_PASSWORD=validacao postgres:18 >/dev/null \
     || die "não subiu o PostgreSQL temporário"
-  if checar "$ct" "$dump"; then
-    docker rm -f "$ct" >/dev/null
-  else
-    docker rm -f "$ct" >/dev/null
-    die "nokori.dump não passou na validação"
-  fi
+  # a subshell tem o seu trap: o contêiner sai no fim, em erro ou em sinal. O trap do chown
+  # (de _lib/restore.sh) continua valendo no processo principal.
+  (
+    trap 'docker rm -f "$ct" >/dev/null 2>&1' EXIT
+    trap 'exit 1' INT TERM HUP
+    checar "$ct" "$dump"
+  ) || die "nokori.dump não passou na validação"
 }
 
 restaurar nokori "$@"

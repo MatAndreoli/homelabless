@@ -88,6 +88,7 @@ Aplicar no banco real é manual e **substitui** o que houver nele:
 cd ~/homelabless/nokori
 docker compose stop app
 docker exec -i nokori-db pg_restore -U nokori -d nokori --clean --if-exists --no-owner \
+  --single-transaction --exit-on-error \
   < /tmp/restaura-nokori/var/backups/nokori/nokori.dump
 docker compose up -d app
 curl -s http://127.0.0.1:8400/api/health

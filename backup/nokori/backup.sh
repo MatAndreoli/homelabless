@@ -5,11 +5,11 @@ set -euo pipefail
 
 ENV_FILE=${ENV_FILE:-/etc/restic-nokori.env}
 STAGE=${STAGE:-/var/backups/nokori}
-DB=${NOKORI_DB_CONTAINER:-nokori-db}
 
 set -a
 source "$ENV_FILE"                        # RESTIC_*, AWS_*, HC_URL
 set +a
+DB=${NOKORI_DB_CONTAINER:-nokori-db}
 
 install -d -m 700 "$STAGE"
 # formato custom (-Fc) para o pg_restore; usuário e banco vêm do próprio container
