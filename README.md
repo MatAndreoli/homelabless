@@ -9,6 +9,7 @@ Serviços do meu homelab. Cada pasta é um projeto Docker Compose.
 | Dockhand | interface web do Docker | [dockhand/README.md](dockhand/README.md) |
 | Beszel | monitoramento da VM e dos containers | [beszel/README.md](beszel/README.md) |
 | Homepage | painel com o status e os links dos serviços | [homepage/README.md](homepage/README.md) |
+| Nokori | controle financeiro (app e PostgreSQL) | [nokori/README.md](nokori/README.md) |
 
 Cada README explica como subir e acessar o serviço e, quando há backup, como fazer e restaurar.
 Os arquivos `.env` e os dados não vão para o git.

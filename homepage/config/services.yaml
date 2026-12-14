@@ -46,6 +46,13 @@
           version: 2
           fields: ["cpu", "memory", "disk", "network"]
 
+    - Nokori:
+        description: Controle financeiro
+        icon: mdi-cash-multiple
+        href: https://nokori.{{HOMEPAGE_VAR_TAILNET}}.ts.net
+        server: local
+        container: nokori
+
 - Backups:
     - Backup Vaultwarden:
         icon: mdi-backup-restore
@@ -66,6 +73,20 @@
         widget:
           type: customapi
           url: http://backup-status:8080/cgi-bin/backup?job=pihole
+          refreshInterval: 60000
+          mappings:
+            - field: estado
+              label: Estado
+            - field: ultimo_ok
+              label: Último sucesso
+              format: relativeDate
+              locale: pt-BR
+
+    - Backup Nokori:
+        icon: mdi-backup-restore
+        widget:
+          type: customapi
+          url: http://backup-status:8080/cgi-bin/backup?job=nokori
           refreshInterval: 60000
           mappings:
             - field: estado
