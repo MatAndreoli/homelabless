@@ -10,6 +10,7 @@ Troque `NOME-DA-VM` e `SEU-TAILNET` pelos seus valores.
 | Beszel | `https://NOME-DA-VM.SEU-TAILNET.ts.net:8445` | `https://beszel.SEU-TAILNET.ts.net` | `127.0.0.1:8090` |
 | Pi-hole (painel) | `http://NOME-DA-VM:8080/admin` | `https://pihole.SEU-TAILNET.ts.net/admin` | `127.0.0.1:8080` |
 | Homepage | — | `https://homepage.SEU-TAILNET.ts.net` | `127.0.0.1:3000` |
+| Nokori | — | `https://nokori.SEU-TAILNET.ts.net` | `127.0.0.1:8400` |
 
 ## Requisitos
 
@@ -30,7 +31,7 @@ Ao receber uma tag, a máquina deixa de pertencer ao seu usuário. A regra padr�
 },
 "grants": [
   { "src": ["autogroup:member"], "dst": ["tag:server"], "ip": ["*"] },
-  { "src": ["autogroup:member"], "dst": ["svc:vault", "svc:dockhand", "svc:beszel", "svc:pihole", "svc:homepage"], "ip": ["443"] }
+  { "src": ["autogroup:member"], "dst": ["svc:vault", "svc:dockhand", "svc:beszel", "svc:pihole", "svc:homepage", "svc:nokori"], "ip": ["443"] }
 ],
 "ssh": [
   { "action": "check", "src": ["autogroup:member"], "dst": ["tag:server"], "users": ["autogroup:nonroot", "root"] }
@@ -52,7 +53,7 @@ Mantenha a sessão atual aberta e teste uma **nova** conexão SSH de outro apare
 ## 3. Criar os Services
 
 Em [Services](https://console.tailscale.com/admin/services) > **Advertise > Define a Service**, crie
-`vault`, `dockhand`, `beszel`, `pihole` e `homepage`, todos com o endpoint `tcp:443`.
+`vault`, `dockhand`, `beszel`, `pihole`, `homepage` e `nokori`, todos com o endpoint `tcp:443`.
 
 O campo de tags do formulário é opcional e fica em branco: a política já cita cada Service pelo nome.
 
@@ -64,6 +65,7 @@ sudo tailscale serve --service=svc:dockhand --https=443 127.0.0.1:8300
 sudo tailscale serve --service=svc:beszel   --https=443 127.0.0.1:8090
 sudo tailscale serve --service=svc:pihole   --https=443 127.0.0.1:8080
 sudo tailscale serve --service=svc:homepage --https=443 127.0.0.1:3000
+sudo tailscale serve --service=svc:nokori   --https=443 127.0.0.1:8400
 ```
 
 No painel, abra cada Service e **aprove** o host pendente. Teste as URLs a partir de outro aparelho.

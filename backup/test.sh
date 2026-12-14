@@ -18,6 +18,8 @@ echo "$name $*" >> "$LOG"
 case "$name $*" in
   "systemctl is-enabled"*) for last; do :; done; [ -f "$LOG.enabled-$last" ]; exit ;;
   "docker exec"*"mktemp -d") echo /tmp/x ;;
+  "docker exec"*"pg_dump"*) printf "%s" "${DUMP-dump-falso}" ;;
+  "docker exec"*"psql"*) echo "${PSQL-1}" ;;
   "docker exec"*"--teleporter") echo "${TELEPORTER-pi-hole.zip}" ;;
   "docker cp"*) for last; do :; done; echo zip > "$last" ;;
   "restic restore"*) for last; do :; done; mkdir -p "$last/var/backups/x"
@@ -255,5 +257,50 @@ INTEGRITY=erro ruim pihole "gravity.db corrompido"
 RESTORED= ruim outro "nenhum arquivo restaurado"
 FAIL_MATCH="unzip -tq" ruim pihole "teleporter.zip corrompido"
 FAIL_MATCH="restic restore" ruim vw "restic restore falhou"
+
+echo "== nokori/backup.sh"
+reset
+N="$SRC/nokori/backup.sh"
+job "$N" HC_URL=https://exemplo.invalid/ping || fail "nokori falhou"
+has "$LOG" "docker exec nokori-db sh -c"
+has "$LOG" "pg_dump -U"
+[ -s "$TMP/stage/nokori.dump" ] || fail "dump não foi gravado"
+[ ! -e "$TMP/stage/nokori.dump.tmp" ] || fail "sobrou arquivo temporário"
+has "$LOG" "restic backup $TMP/stage"
+has "$LOG" "restic forget --keep-hourly 24 --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune"
+has "$LOG" "curl -fsS -m 10 https://exemplo.invalid/ping"
+mode "$TMP/stage" 700
+rm -rf "$TMP/stage"
+DUMP= job "$N" HC_URL=https://exemplo.invalid/ping && fail "aceitou dump vazio"
+hasnt "$LOG" "restic"; hasnt "$LOG" "curl"
+[ ! -e "$TMP/stage/nokori.dump" ] || fail "dump vazio foi promovido"
+rm -rf "$TMP/stage"
+FAIL_MATCH="pg_dump" job "$N" HC_URL=x && fail "ignorou erro do pg_dump"
+hasnt "$LOG" "restic"
+FAIL_MATCH="restic backup" job "$N" HC_URL=https://exemplo.invalid/ping && fail "ignorou erro do restic"
+hasnt "$LOG" "restic forget"; hasnt "$LOG" "curl"
+job "$N" HC_URL= || fail "nokori sem HC_URL falhou"
+hasnt "$LOG" "curl"
+
+echo "== nokori/restore.sh"
+reset
+rm -rf "$TMP/dest"
+RESTORED=nokori.dump rest nokori "$TMP/dest" || fail "restore nokori falhou"
+has "$OUT" "OK: backup restaurado e validado em $TMP/dest"
+has "$LOG" "docker run -d --rm --name nokori-restore-"
+has "$LOG" "pg_restore"
+has "$LOG" "docker rm -f nokori-restore-"
+rm -rf "$TMP/dest"
+RESTORED=outro ruim nokori "nokori.dump não veio no backup"
+rm -rf "$TMP/dest"
+PSQL=0 RESTORED=nokori.dump rest nokori "$TMP/dest" && fail "aceitou dump sem migrations"
+has "$OUT" "nokori.dump não passou na validação"; hasnt "$OUT" "OK:"
+has "$LOG" "docker rm -f nokori-restore-"
+rm -rf "$TMP/dest"
+FAIL_MATCH="pg_restore" RESTORED=nokori.dump rest nokori "$TMP/dest" && fail "ignorou erro do pg_restore"
+has "$LOG" "docker rm -f nokori-restore-"
+rm -rf "$TMP/dest"
+FAIL_MATCH="docker run" RESTORED=nokori.dump rest nokori "$TMP/dest" && fail "ignorou falha ao subir o PostgreSQL"
+rm -rf "$TMP/dest"
 
 echo "OK: todos os testes passaram"

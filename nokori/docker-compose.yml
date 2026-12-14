@@ -1,0 +1,60 @@
+# Nokori: app (imagem publicada) e PostgreSQL. Ver README.md desta pasta.
+name: nokori
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  app:
+    image: matandreoli/nokori:0.1.1
+    container_name: nokori
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      DATABASE_URL: postgres://nokori:${NOKORI_DB_PASSWORD:?defina NOKORI_DB_PASSWORD no .env}@db:5432/nokori
+      NOKORI_OWNER_LOGIN: ${NOKORI_OWNER_LOGIN:?defina NOKORI_OWNER_LOGIN no .env}
+    ports:
+      - "127.0.0.1:8400:8400" # só local; o acesso é pelo tailscale serve
+    networks:
+      - default
+      - dados
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8400/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  db:
+    image: postgres:18
+    container_name: nokori-db
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      POSTGRES_USER: nokori
+      POSTGRES_PASSWORD: ${NOKORI_DB_PASSWORD:?defina NOKORI_DB_PASSWORD no .env}
+      POSTGRES_DB: nokori
+    # sem "ports": o banco só é alcançado pela rede interna dados
+    volumes:
+      # PostgreSQL 18 guarda os dados abaixo desta pasta
+      - db:/var/lib/postgresql
+    networks:
+      - dados
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "nokori", "-d", "nokori"]
+      interval: 5s
+      retries: 30
+
+networks:
+  # interna: sem saída para fora e sem porta publicada
+  dados:
+    internal: true
+
+volumes:
+  db:
