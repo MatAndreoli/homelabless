@@ -48,7 +48,7 @@
 
     - Nokori:
         description: Controle financeiro
-        icon: mdi-cash-multiple
+        icon: /images/nokori.svg
         href: https://nokori.{{HOMEPAGE_VAR_TAILNET}}.ts.net
         server: local
         container: nokori
